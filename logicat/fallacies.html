@@ -1,1 +1,1009 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Identificació de fal·làcies · Exercici interactiu</title>
+  <style>
+    :root {
+      --fondo: #f4f7fc;
+      --papel: #ffffff;
+      --texto: #172434;
+      --secundario: #526274;
+      --borde: #d8e2ee;
+      --azul: #1459a6;
+      --azul-suave: #edf4fc;
+      --verde: #176a3a;
+      --verde-fondo: #eaf7ef;
+      --rojo: #a12626;
+      --rojo-fondo: #fff0f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--texto);
+      background: var(--fondo);
+      line-height: 1.55;
+    }
+    .contenedor { width: min(100% - 32px, 800px); margin: 0 auto; padding: 38px 0 70px; }
+    header { text-align: center; margin-bottom: 30px; }
+    h1 { margin: 0 0 7px; font-size: clamp(1.65rem, 4.5vw, 2.15rem); line-height: 1.2; }
+    .autor { margin: 0; color: var(--secundario); font-size: .95rem; }
+    .panel {
+      background: var(--papel);
+      border: 1px solid var(--borde);
+      border-radius: 14px;
+      padding: clamp(22px, 5vw, 36px);
+      box-shadow: 0 6px 22px rgba(31, 53, 80, .06);
+    }
+    .panel h2 { margin-top: 0; font-size: 1.35rem; line-height: 1.4; }
+    .intro { margin-top: 0; color: var(--secundario); }
+    label { display: block; margin-bottom: 8px; font-weight: 650; }
+    .configuracion { margin: 24px 0 20px; }
+    .configuracion input {
+      display: block; width: 135px; max-width: 100%; padding: 11px 12px;
+      border-radius: 8px; border: 1px solid #9baec3;
+      font: inherit; background: white; color: inherit;
+    }
+    .ayuda { color: var(--secundario); font-size: .91rem; margin-top: 7px; }
+    .error { margin: 10px 0 0; color: var(--rojo); font-weight: 600; }
+    button { font: inherit; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #7ab5f1; outline-offset: 3px; }
+    .principal {
+      border: 1px solid var(--azul); border-radius: 8px; background: var(--azul);
+      color: white; font-weight: 650; padding: 12px 20px; cursor: pointer;
+    }
+    .principal:hover { background: #0f4583; }
+    .principal:disabled { opacity: .55; cursor: not-allowed; }
+    .cabecera-pregunta { display: flex; justify-content: space-between; gap: 14px;
+      align-items: center; flex-wrap: wrap; font-size: .93rem; color: var(--secundario);
+      margin-bottom: 13px; }
+    .contador { font-weight: 700; color: var(--texto); }
+    .progreso { height: 6px; background: #e4eaf1; border-radius: 999px; overflow: hidden; margin-bottom: 27px; }
+    .progreso > div { height: 100%; background: var(--azul); transition: width .22s ease; width: 0; }
+    .enunciado { font-weight: 650; font-size: clamp(1.15rem, 3vw, 1.4rem);
+      line-height: 1.55; margin: 0 0 25px; }
+    .opciones { display: grid; gap: 11px; }
+    .opcion { width: 100%; background: var(--papel); color: var(--texto); text-align: left;
+      padding: 13px 16px; border: 1.5px solid #bdcede; border-radius: 8px;
+      cursor: pointer; transition: background-color .15s, border-color .15s; }
+    .opcion:hover:not(:disabled) { background: var(--azul-suave); border-color: var(--azul); }
+    .opcion:disabled { cursor: default; opacity: 1; }
+    .opcion.correcta { background: var(--verde-fondo); border-color: var(--verde); color: #11532f; font-weight: 650; }
+    .opcion.incorrecta { background: var(--rojo-fondo); border-color: var(--rojo); color: #7f2424; }
+    .retroalimentacion { margin-top: 23px; padding: 17px 19px; border-radius: 8px;
+      border-left: 4px solid var(--borde); background: #f7f9fc; }
+    .retroalimentacion.acierto { background: var(--verde-fondo); border-left-color: var(--verde); }
+    .retroalimentacion.fallo { background: var(--rojo-fondo); border-left-color: var(--rojo); }
+    .retroalimentacion h3 { margin: 0 0 6px; font-size: 1.04rem; }
+    .retroalimentacion p { margin: 7px 0 0; }
+    .acciones { margin-top: 22px; display: flex; justify-content: flex-end; }
+    .resultado { font-size: 1.25rem; margin: 16px 0 26px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 540px) {
+      .contenedor { width: min(100% - 22px, 800px); padding-top: 24px; }
+      .panel { padding: 20px 16px 24px; }
+      .acciones .principal { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+    .resource-nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .resource-nav a { display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; border: 1px solid var(--azul); border-radius: 8px; background: var(--azul); color: #fff; font-size: .9rem; font-weight: 650; text-decoration: none; }
+    .resource-nav a[aria-disabled="true"] { cursor: default; opacity: .55; }
+    .resource-nav a:hover { background: #0f4583; border-color: #0f4583; }
+    .resource-nav a:focus-visible { outline: 3px solid #7ab5f1; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main class="contenedor">
+    <header>
+      <h1>Exercici d’identificació de fal·làcies</h1>
+      <p class="autor">Tomás Cuesta · IES Juan de la Cierva</p>
+      <nav class="resource-nav" aria-label="Recursos de Lògica per a Batxillerat">
+        <a href="https://vertice1971.github.io/thomasbooks/logicat/menu-logica.html" target="_blank" rel="noopener noreferrer">Menú general</a>
+        <a aria-disabled="true" title="Pendent de publicació en català">Accés al manual</a>
+      </nav>
+    </header>
 
+    <section id="inicio" class="panel" aria-labelledby="titulo-inicio">
+      <h2 id="titulo-inicio">Com funciona</h2>
+      <p class="intro">Llegeix cada argument i tria la fal·làcia que conté, o bé «No és una fal·làcia» si el raonament no incorre en cap dels errors proposats. Després de respondre, veuràs la solució i una breu explicació. Les preguntes i les opcions de resposta apareixen en ordre aleatori.</p>
+      <form id="formulario-inicio" novalidate>
+        <div class="configuracion">
+          <label for="cantidad">Nombre de preguntes</label>
+          <input id="cantidad" type="number" min="1" max="72" step="1" value="72" required inputmode="numeric" aria-describedby="ayuda-cantidad error-cantidad">
+          <div id="ayuda-cantidad" class="ayuda">Hi ha 72 preguntes disponibles. En pots triar entre 1 i 72.</div>
+          <p id="error-cantidad" class="error" hidden></p>
+        </div>
+        <button type="submit" class="principal">Comença</button>
+      </form>
+    </section>
+
+    <section id="ejercicio" class="panel" aria-labelledby="enunciado" hidden>
+      <div class="cabecera-pregunta">
+        <span id="contador" class="contador"></span>
+        <span id="puntuacion" aria-live="polite"></span>
+      </div>
+      <div class="progreso" role="progressbar" aria-label="Preguntes respostes" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="indicador-progreso"><div id="barra-progreso"></div></div>
+      <h2 id="enunciado" class="enunciado"></h2>
+      <div id="opciones" class="opciones" role="group" aria-label="Opcions de resposta"></div>
+      <div id="retroalimentacion" class="retroalimentacion" tabindex="-1" hidden>
+        <h3 id="estado-respuesta"></h3>
+        <p id="solucion"></p>
+        <p id="explicacion"></p>
+      </div>
+      <div class="acciones"><button id="siguiente" class="principal" type="button" hidden>Pregunta següent</button></div>
+    </section>
+
+    <section id="fin" class="panel" aria-labelledby="titulo-fin" hidden>
+      <h2 id="titulo-fin">Exercici finalitzat</h2>
+      <p id="resultado" class="resultado" aria-live="polite"></p>
+      <button id="reiniciar" class="principal" type="button">Torna a començar</button>
+    </section>
+  </main>
+
+  <script>
+    'use strict';
+    // Banc de preguntes integrat a partir de les dues versions originals.
+    // Les explicacions apareixen només després de seleccionar una resposta.
+    const bancoPreguntas = [
+  {
+    "texto": "Si permetem que l’alumnat faci servir calculadores als exàmens, al final deixarà d’aprendre matemàtiques bàsiques, cosa que provocarà una disminució general de la intel·ligència.",
+    "opciones": {
+      "a": "Fal·làcia del pendent lliscant",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "S’encadenen conseqüències cada cop més greus sense justificar que el primer pas hagi de produir necessàriament els següents."
+  },
+  {
+    "texto": "No hauries d’escoltar l’argument de la Marta sobre el canvi climàtic perquè no va acabar mai el grau universitari.",
+    "opciones": {
+      "a": "Fal·làcia ad hominem",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es desacredita l’argument pels estudis de qui el presenta, sense examinar les seves raons."
+  },
+  {
+    "texto": "Si l’univers no tingués una finalitat, la vida no tindria sentit. Per tant, l’univers ha de tenir una finalitat.",
+    "opciones": {
+      "a": "Fal·làcia ad consequentiam",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "S’afirma una conclusió perquè es considera inacceptable o indesitjable el que passaria si fos falsa."
+  },
+  {
+    "texto": "L’empresa assegura que la seva política d’horaris és la millor. Quan un treballador demana raons, el seu cap respon: «Has de reconèixer que és la millor; si no hi estàs d’acord, t’acomiadarem».",
+    "opciones": {
+      "a": "Fal·làcia ad baculum",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "S’intenta imposar l’acceptació d’una afirmació mitjançant una amenaça, en lloc d’aportar proves."
+  },
+  {
+    "texto": "Les fotografies obtingudes des de l’espai i els mesuraments de la curvatura terrestre aporten proves independents que la Terra té una forma aproximadament esfèrica.",
+    "opciones": {
+      "a": "Fal·làcia ad verecundiam",
+      "b": "No és una fal·làcia",
+      "c": "Fal·làcia ad baculum"
+    },
+    "respuesta": "b",
+    "explicacion": "La conclusió es basa en observacions i mesuraments pertinents, no en una apel·lació fal·laç."
+  },
+  {
+    "texto": "L’oli sura sobre l’aigua perquè té una densitat més baixa, sempre que els dos líquids no es barregin. Ho podem comprovar abocant-los en un mateix recipient.",
+    "opciones": {
+      "a": "Fal·làcia ad ignorantiam",
+      "b": "No és una fal·làcia",
+      "c": "Fal·làcia del pendent lliscant"
+    },
+    "respuesta": "b",
+    "explicacion": "S’ofereix una explicació física pertinent del fenomen observat."
+  },
+  {
+    "texto": "Hem de continuar fent servir aquest llibre per al nostre curs perquè s’ha utilitzat sempre en aquesta universitat durant els darrers 50 anys.",
+    "opciones": {
+      "a": "Fal·làcia ad antiquitatem",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es defensa l’ús d’un llibre només per l’antiguitat del costum, sense valorar-ne els mèrits actuals."
+  },
+  {
+    "texto": "El famós actor Juan Pérez diu que aquest suplement és eficaç per perdre pes, així que deu ser veritat.",
+    "opciones": {
+      "a": "Fal·làcia ad verecundiam",
+      "b": "Fal·làcia ad hominem",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "La fama d’un actor no constitueix una prova de l’eficàcia d’un suplement."
+  },
+  {
+    "texto": "Des que es va construir aquella nova torre de telefonia mòbil, he tingut mal de cap. La torre en deu ser la causa.",
+    "opciones": {
+      "a": "Fal·làcia post hoc ergo propter hoc",
+      "b": "Fal·làcia ad ignorantiam",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Que els mals de cap apareguin després de construir la torre no demostra que aquesta en sigui la causa."
+  },
+  {
+    "texto": "Déu existeix perquè és l’ésser totpoderós que va crear l’univers, i sabem que va crear l’univers perquè Déu existeix.",
+    "opciones": {
+      "a": "Fal·làcia de la petició de principi",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "L’explicació dona per suposada l’existència de Déu per demostrar aquesta mateixa existència: l’argument és circular."
+  },
+  {
+    "texto": "Els fòssils i els canvis observats en poblacions de bacteris al llarg de diverses generacions proporcionen proves a favor de l’evolució dels éssers vius.",
+    "opciones": {
+      "a": "Fal·làcia de la generalització precipitada",
+      "b": "No és una fal·làcia",
+      "c": "Fal·làcia ad baculum"
+    },
+    "respuesta": "b",
+    "explicacion": "Es presenten observacions científiques rellevants com a proves d’un procés evolutiu."
+  },
+  {
+    "texto": "Les notes obtingudes en una prova d’accés a la universitat no són suficients, per si soles, per establir diferències en la capacitat intel·lectual general entre homes i dones, perquè el rendiment acadèmic depèn de diversos factors.",
+    "opciones": {
+      "a": "Fal·làcia ad hominem",
+      "b": "No és una fal·làcia",
+      "c": "Fal·làcia ad ignorantiam"
+    },
+    "respuesta": "b",
+    "explicacion": "S’adverteix correctament que les notes acadèmiques, per si soles, no permeten extreure aquesta conclusió sobre la intel·ligència."
+  },
+  {
+    "texto": "Vaig conèixer dues persones de Zinzalàndia i totes dues van ser grolleres, així que la gent d’aquell país deu ser maleducada.",
+    "opciones": {
+      "a": "Fal·làcia de la generalització precipitada",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "S’atribueix a tota la població d’un país una característica observada en només dues persones."
+  },
+  {
+    "texto": "M’has de perdonar el lloguer aquest mes. Estic passant per una situació molt difícil amb la meva parella i m’ho he gastat tot en flors perquè no em deixi.",
+    "opciones": {
+      "a": "Fal·làcia ad misericordiam",
+      "b": "Fal·làcia ad hominem",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es demana que es perdoni un deute apel·lant a la situació personal, sense oferir cap raó que justifiqui la conclusió exigida."
+  },
+  {
+    "texto": "No em pots criticar perquè no reciclo quan tu mateix condueixes un cotxe que contamina molt.",
+    "opciones": {
+      "a": "Fal·làcia tu quoque",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es respon a una crítica assenyalant una suposada incoherència de qui la fa, sense examinar l’argument."
+  },
+  {
+    "texto": "Ningú no ha pogut demostrar que les piràmides d’Egipte no les fessin els extraterrestres, així que segur que van ajudar a construir-les.",
+    "opciones": {
+      "a": "Fal·làcia ad ignorantiam",
+      "b": "Fal·làcia de la generalització precipitada",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es pretén provar una afirmació perquè ningú no ha demostrat que sigui falsa."
+  },
+  {
+    "texto": "Eddy Merckx sol figurar entre els millors ciclistes de la història perquè el seu palmarès inclou cinc victòries al Tour de França, cinc al Giro d’Itàlia i nombrosos triomfs en curses clàssiques.",
+    "opciones": {
+      "a": "Fal·làcia ad hominem",
+      "b": "No és una fal·làcia",
+      "c": "Fal·làcia ad baculum"
+    },
+    "respuesta": "b",
+    "explicacion": "La valoració es basa en resultats esportius concrets; es pot discutir, però no es basa en cap de les fal·làcies proposades."
+  },
+  {
+    "texto": "La temperatura d’ebullició de l’aigua varia amb la pressió atmosfèrica, tal com es pot demostrar fent bullir aigua a diferents altituds.",
+    "opciones": {
+      "a": "Fal·làcia ad ignorantiam",
+      "b": "No és una fal·làcia",
+      "c": "Fal·làcia ad populum"
+    },
+    "respuesta": "b",
+    "explicacion": "Es descriu una relació física que es pot comprovar mitjançant observacions i experiments."
+  },
+  {
+    "texto": "Comparar únicament els índexs de delinqüència de territoris amb pena de mort i sense no és suficient per saber si aquest càstig redueix els delictes: caldria tenir en compte altres factors que també hi poden influir.",
+    "opciones": {
+      "a": "Fal·làcia de la generalització precipitada",
+      "b": "No és una fal·làcia",
+      "c": "Fal·làcia ad baculum"
+    },
+    "respuesta": "b",
+    "explicacion": "S’assenyala una limitació metodològica real: una simple comparació no és suficient per establir una relació causal."
+  },
+  {
+    "texto": "L’últim model de Leloxphone s’ha tornat a exhaurir a les botigues. És evident que deu ser el millor telèfon que s’ha inventat mai.",
+    "opciones": {
+      "a": "Fal·làcia ad populum",
+      "b": "Fal·làcia ad hominem",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es confon la popularitat o l’èxit comercial d’un producte amb una prova de la seva superioritat."
+  },
+  {
+    "texto": "El meu cosí diu que la sal fon el gel, però és mentida perquè va deixar els estudis a 3r d’ESO.",
+    "opciones": {
+      "a": "Fal·làcia ad hominem",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es rebutja una afirmació pel nivell d’estudis de qui la sosté, en lloc d’avaluar les proves."
+  },
+  {
+    "texto": "La proposta de reforma educativa de la ministra d’Educació no pot ser vàlida. Quan era estudiant, treia notes molt dolentes, així que els seus arguments actuals no mereixen atenció.",
+    "opciones": {
+      "a": "Fal·làcia ad hominem",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Les notes que treia la ministra no demostren que els arguments de la seva proposta siguin incorrectes."
+  },
+  {
+    "texto": "No et pots fiar del que diu l’Ana sobre política: no té ni parella ni amics.",
+    "opciones": {
+      "a": "Fal·làcia ad hominem",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "S’utilitza una circumstància de la vida privada per desacreditar el que algú sosté sobre política."
+  },
+  {
+    "texto": "L’argument d’en Pablo sobre el reciclatge no val, perquè sempre va vestit com un rodamon.",
+    "opciones": {
+      "a": "Fal·làcia ad hominem",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "La manera de vestir d’en Pablo no afecta la validesa del seu argument sobre el reciclatge."
+  },
+  {
+    "texto": "La Coca-Cola deu ser de més qualitat que la Pepsi-Cola perquè és la que es ven més. Si tanta gent la compra, necessàriament deu ser millor.",
+    "opciones": {
+      "a": "Fal·làcia ad populum",
+      "b": "Fal·làcia ad hominem",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Les vendes d’una marca no demostren per si soles que els seus productes siguin de més qualitat."
+  },
+  {
+    "texto": "La religió correcta és el cristianisme perquè és la que té més seguidors.",
+    "opciones": {
+      "a": "Fal·làcia ad populum",
+      "b": "Fal·làcia ad hominem",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "El nombre de seguidors d’una religió no determina que les seves creences siguin vertaderes."
+  },
+  {
+    "texto": "Aquest vídeo diu la veritat perquè l’han compartit milers de persones a TikTok.",
+    "opciones": {
+      "a": "Fal·làcia ad populum",
+      "b": "Fal·làcia ad hominem",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "La difusió massiva d’un vídeo no demostra que el seu contingut sigui vertader."
+  },
+  {
+    "texto": "L’horòscop funciona perquè tothom el llegeix a les revistes.",
+    "opciones": {
+      "a": "Fal·làcia ad populum",
+      "b": "Fal·làcia ad hominem",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Que molta gent consulti l’horòscop no demostra que les seves prediccions funcionin."
+  },
+  {
+    "texto": "La Coca-Cola és més saludable que la Pepsi-Cola perquè és la beguda preferida de Fernando Alonso, que és un esportista famós.",
+    "opciones": {
+      "a": "Fal·làcia ad verecundiam",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "La preferència personal d’un esportista no és una prova de quina beguda és més saludable."
+  },
+  {
+    "texto": "L’existència de Déu ha d’estar demostrada perquè un científic molt prestigiós va declarar en una entrevista que creia en Déu.",
+    "opciones": {
+      "a": "Fal·làcia ad verecundiam",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "L’opinió d’una persona prestigiosa no demostra per si sola una afirmació aliena a les seves investigacions."
+  },
+  {
+    "texto": "Aquest medicament ha de ser eficaç i segur perquè el recomana una influenciadora molt famosa, tot i que no té formació mèdica.",
+    "opciones": {
+      "a": "Fal·làcia ad verecundiam",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "La fama a les xarxes socials no substitueix les proves científiques sobre l’eficàcia i la seguretat mèdiques."
+  },
+  {
+    "texto": "Aquesta teoria sobre nutrició deu ser correcta perquè la va defensar un premi Nobel de Literatura en una entrevista de televisió.",
+    "opciones": {
+      "a": "Fal·làcia ad verecundiam",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Un premi literari no converteix qui el guanya en una autoritat en nutrició."
+  },
+  {
+    "texto": "T’has de prendre la sopa, perquè, si no ho fas, tastaràs la meva sabatilla.",
+    "opciones": {
+      "a": "Fal·làcia ad baculum",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es pretén aconseguir obediència mitjançant l’amenaça d’un càstig."
+  },
+  {
+    "texto": "El teu sou nou és el més just. Si no l’acceptes, no et renovarem el contracte.",
+    "opciones": {
+      "a": "Fal·làcia ad baculum",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "L’amenaça de no renovar el contracte no demostra que el sou ofert sigui just."
+  },
+  {
+    "texto": "Més et val estar d’acord amb aquest informe, si no vols perdre la prima d’aquest mes.",
+    "opciones": {
+      "a": "Fal·làcia ad baculum",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "S’intenta forçar l’acord mitjançant una amenaça econòmica, no mitjançant raons sobre l’informe."
+  },
+  {
+    "texto": "Aquell dictador té raó, perquè qui el contradiu acaba a la presó.",
+    "opciones": {
+      "a": "Fal·làcia ad baculum",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "La possibilitat d’anar a la presó per contradir el dictador no demostra que aquest tingui raó."
+  },
+  {
+    "texto": "Els extraterrestres han visitat la Terra. No pots demostrar que no sigui així.",
+    "opciones": {
+      "a": "Fal·làcia ad ignorantiam",
+      "b": "Fal·làcia tu quoque",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "La impossibilitat de refutar una visita extraterrestre no és una prova que s’hagi produït."
+  },
+  {
+    "texto": "Ningú no ha aconseguit demostrar que Déu no existeix. Per tant, està demostrat que Déu existeix.",
+    "opciones": {
+      "a": "Fal·làcia ad ignorantiam",
+      "b": "Fal·làcia tu quoque",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "No haver demostrat la inexistència d’una cosa no equival a haver-ne demostrat l’existència."
+  },
+  {
+    "texto": "Les sirenes existeixen perquè ningú no ha demostrat que no visquin a les profunditats de l’oceà.",
+    "opciones": {
+      "a": "Fal·làcia ad ignorantiam",
+      "b": "Fal·làcia tu quoque",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "L’absència de proves en contra no demostra que existeixin sirenes."
+  },
+  {
+    "texto": "Com que no m’has enviat cap fotografia dels deures acabats, estic segur que no n’has fet ni un de sol, encara que no tingui altres proves.",
+    "opciones": {
+      "a": "Fal·làcia ad ignorantiam",
+      "b": "Fal·làcia tu quoque",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "La manca de fotografies no permet afirmar amb certesa que no s’hagin fet els deures."
+  },
+  {
+    "texto": "No pots dir que fumar és dolent si tu mateix fumes.",
+    "opciones": {
+      "a": "Fal·làcia tu quoque",
+      "b": "Fal·làcia ad ignorantiam",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Que algú fumi no refuta la seva afirmació que fumar és perjudicial."
+  },
+  {
+    "texto": "Un pare no pot aconsellar al seu fill que no begui alcohol si ell mateix en beu cada dia.",
+    "opciones": {
+      "a": "Fal·làcia tu quoque",
+      "b": "Fal·làcia ad ignorantiam",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "La conducta del pare no és suficient per invalidar el seu consell sobre el consum d’alcohol."
+  },
+  {
+    "texto": "Tu no tens dret a dir-me que estudiï si tu no vas acabar la carrera.",
+    "opciones": {
+      "a": "Fal·làcia tu quoque",
+      "b": "Fal·làcia ad ignorantiam",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "No haver acabat una carrera no invalida per si sol un consell sobre la conveniència d’estudiar."
+  },
+  {
+    "texto": "Com em pots parlar de ser puntual si sempre arribes tard els dilluns?",
+    "opciones": {
+      "a": "Fal·làcia tu quoque",
+      "b": "Fal·làcia ad ignorantiam",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "La impuntualitat de qui parla no demostra que les seves observacions sobre la puntualitat siguin falses."
+  },
+  {
+    "texto": "Has de reconèixer que el meu treball està ben fet, encara que contingui errors, perquè he passat uns dies molt difícils i m’ha costat molt acabar-lo.",
+    "opciones": {
+      "a": "Fal·làcia ad misericordiam",
+      "b": "Fal·làcia ad hominem",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es demana que s’accepti que el treball és correcte apel·lant al patiment personal en lloc de valorar-ne els errors."
+  },
+  {
+    "texto": "Profe, m’has de canviar la nota d’aquest examen i posar-me un aprovat perquè, si no, perdré la beca.",
+    "opciones": {
+      "a": "Fal·làcia ad misericordiam",
+      "b": "Fal·làcia ad hominem",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "La possible pèrdua d’una beca no demostra que les respostes de l’examen siguin suficients per aprovar."
+  },
+  {
+    "texto": "No em posis un suspens en aquest examen, encara que les meves respostes siguin incorrectes, perquè el meu pare s’enfadarà amb mi i no em deixarà sortir de casa durant setmanes.",
+    "opciones": {
+      "a": "Fal·làcia ad misericordiam",
+      "b": "Fal·làcia ad hominem",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Les conseqüències personals de suspendre no converteixen en correctes les respostes equivocades."
+  },
+  {
+    "texto": "M’has de deixar entrar al cinema sense pagar: és el meu aniversari i tots els meus amics m’han deixat plantat.",
+    "opciones": {
+      "a": "Fal·làcia ad misericordiam",
+      "b": "Fal·làcia ad hominem",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es demana entrar de franc apel·lant a la compassió, sense justificar per què li correspondria aquesta excepció."
+  },
+  {
+    "texto": "Les pràctiques mèdiques dels remeiers són millors perquè s’han fet servir durant milers d’anys.",
+    "opciones": {
+      "a": "Fal·làcia ad antiquitatem",
+      "b": "Fal·làcia ad verecundiam",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Que una pràctica s’hagi fet servir durant segles no demostra que sigui millor ni més eficaç."
+  },
+  {
+    "texto": "La institució del matrimoni ha de ser sempre entre un home i una dona perquè tradicionalment ha estat així.",
+    "opciones": {
+      "a": "Fal·làcia ad antiquitatem",
+      "b": "Fal·làcia ad verecundiam",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es defensa una norma únicament perquè es considera tradicional."
+  },
+  {
+    "texto": "Hem d’escriure els exàmens a mà perquè sempre s’ha fet així.",
+    "opciones": {
+      "a": "Fal·làcia ad antiquitatem",
+      "b": "Fal·làcia ad verecundiam",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es considera obligatori mantenir un procediment només perquè sempre s’ha utilitzat."
+  },
+  {
+    "texto": "Aquesta llengua és la més correcta perquè és la que s’ha ensenyat des de fa segles.",
+    "opciones": {
+      "a": "Fal·làcia ad antiquitatem",
+      "b": "Fal·làcia ad verecundiam",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "S’atribueix més correcció a una llengua per l’antiguitat del seu ensenyament."
+  },
+  {
+    "texto": "Els maltractaments a la llar són cosa d’estrangers. Aquesta setmana he sentit parlar de tres casos en què els agressors eren estrangers, així que és evident que aquest problema els és propi.",
+    "opciones": {
+      "a": "Fal·làcia de la generalització precipitada",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es generalitza injustificadament a tot un col·lectiu a partir d’uns quants casos."
+  },
+  {
+    "texto": "Una persona que conec va començar fumant cànnabis i anys després va consumir heroïna. Per tant, totes les persones que provin el cànnabis acabaran consumint heroïna.",
+    "opciones": {
+      "a": "Fal·làcia de la generalització precipitada",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "S’estén a totes les persones el que va passar en un únic cas particular."
+  },
+  {
+    "texto": "Conec tres adolescents i tots estan enganxats al mòbil. Aquesta generació està perduda.",
+    "opciones": {
+      "a": "Fal·làcia de la generalització precipitada",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Tres adolescents no constitueixen una mostra suficient per jutjar tota una generació."
+  },
+  {
+    "texto": "El professorat d’aquest centre no fa res. L’altre dia dos professors van arribar tard.",
+    "opciones": {
+      "a": "Fal·làcia de la generalització precipitada",
+      "b": "Fal·làcia ad populum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "El retard de dos docents no demostra res sobre el treball de tot el professorat."
+  },
+  {
+    "texto": "Mirar la televisió fa que se’t faci malbé la vista. El meu avi va començar a veure-hi malament just després de comprar un televisor.",
+    "opciones": {
+      "a": "Fal·làcia post hoc ergo propter hoc",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "El deteriorament de la vista després de comprar un televisor no demostra que l’aparell el causés."
+  },
+  {
+    "texto": "Just quan la meva veïna va començar a jugar al dòmino, la seva parella la va deixar. Hi devia haver alguna relació.",
+    "opciones": {
+      "a": "Fal·làcia post hoc ergo propter hoc",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "La coincidència temporal entre dos fets no és suficient per afirmar que l’un va causar l’altre."
+  },
+  {
+    "texto": "Em vaig posar aquesta samarreta de la sort i vam guanyar el partit. És evident que porta bona sort!",
+    "opciones": {
+      "a": "Fal·làcia post hoc ergo propter hoc",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Guanyar després de posar-se una samarreta no prova que la samarreta hagi provocat la victòria."
+  },
+  {
+    "texto": "Des que vam posar aquella planta a casa, hem discutit més. Aquella planta porta males energies.",
+    "opciones": {
+      "a": "Fal·làcia post hoc ergo propter hoc",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Que les discussions augmentessin després de comprar la planta no demostra que aquesta les causés."
+  },
+  {
+    "texto": "Si es legalitza el cànnabis, la gent pensarà que totes les drogues són inofensives; després, tothom començarà a consumir-ne i finalment la societat acabarà enfonsant-se.",
+    "opciones": {
+      "a": "Fal·làcia del pendent lliscant",
+      "b": "Fal·làcia ad consequentiam",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es presenta una cadena d’efectes extrems sense proves suficients que cada pas condueixi al següent."
+  },
+  {
+    "texto": "Si permetem l’ús de telèfons mòbils a les escoles, aviat l’alumnat deixarà de parar atenció, fracassarà i la societat serà un desastre.",
+    "opciones": {
+      "a": "Fal·làcia del pendent lliscant",
+      "b": "Fal·làcia ad consequentiam",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "S’encadenen conseqüències negatives suposadament inevitables sense justificar cada transició."
+  },
+  {
+    "texto": "Si començo a faltar a classe un parell de dies, acabaré abandonant els estudis i vivint sota un pont.",
+    "opciones": {
+      "a": "Fal·làcia del pendent lliscant",
+      "b": "Fal·làcia ad consequentiam",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es passa de faltar un parell de dies a acabar sense llar mitjançant una seqüència de conseqüències no demostrades."
+  },
+  {
+    "texto": "Si permetem que les persones treballin des de casa, deixaran de parlar amb els seus companys; després perdran les seves habilitats socials i, d’aquí a uns anys, ningú no sabrà relacionar-se amb els altres.",
+    "opciones": {
+      "a": "Fal·làcia del pendent lliscant",
+      "b": "Fal·làcia ad consequentiam",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "S’atribueixen conseqüències socials extremes al teletreball sense demostrar que els passos intermedis siguin inevitables."
+  },
+  {
+    "texto": "El canvi climàtic no pot ser real perquè, si ho fos, hauríem de modificar profundament la nostra manera de viure, i les conseqüències d’acceptar-lo serien massa incòmodes.",
+    "opciones": {
+      "a": "Fal·làcia ad consequentiam",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es rebutja la realitat d’un fenomen per les conseqüències incòmodes d’acceptar-lo, no per les proves disponibles."
+  },
+  {
+    "texto": "El meu amic no pot haver suspès l’oposició perquè, si fos veritat, hauria de renunciar a la feina que desitja des de fa anys i això seria una desgràcia per a ell.",
+    "opciones": {
+      "a": "Fal·làcia ad consequentiam",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es nega un fet per les conseqüències tristes que tindria per a algú si fos vertader."
+  },
+  {
+    "texto": "Hi ha d’haver vida després de la mort, perquè, si no, viure seria inútil.",
+    "opciones": {
+      "a": "Fal·làcia ad consequentiam",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "S’afirma una creença perquè es considera insuportable la possibilitat que sigui falsa."
+  },
+  {
+    "texto": "No crec que hi hagi corrupció al meu partit, perquè, si n’hi hagués, em sentiria totalment traït.",
+    "opciones": {
+      "a": "Fal·làcia ad consequentiam",
+      "b": "Fal·làcia ad baculum",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Es nega la possible corrupció perquè reconèixer-la produiria una sensació personal de traïció."
+  },
+  {
+    "texto": "Llegir llibres augmenta sempre la intel·ligència perquè la lectura és, per definició, una activitat que fa més intel·ligent qui la practica.",
+    "opciones": {
+      "a": "Fal·làcia de la petició de principi",
+      "b": "Fal·làcia ad hominem",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "La premissa repeteix amb altres paraules la conclusió que pretén demostrar: és un raonament circular."
+  },
+  {
+    "texto": "Tots els somnis contenen missatges ocults sobre la nostra vida perquè, encara que no entenguem el que somiem, en el fons cada somni sempre amaga un missatge.",
+    "opciones": {
+      "a": "Fal·làcia de la petició de principi",
+      "b": "Fal·làcia ad hominem",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "Que els somnis tinguin missatges ocults es fa servir com a premissa per defensar que tots els somnis tenen missatges ocults."
+  },
+  {
+    "texto": "El futbol és l’esport més emocionant perquè cap altre esport té l’emoció del futbol.",
+    "opciones": {
+      "a": "Fal·làcia de la petició de principi",
+      "b": "Fal·làcia ad hominem",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "S’afirma que el futbol és el més emocionant perquè suposadament cap altre esport és tan emocionant: es repeteix la conclusió."
+  },
+  {
+    "texto": "Aquest reglament és just perquè totes les seves normes són justes; i sabem que aquestes normes són justes precisament perquè pertanyen a un reglament just.",
+    "opciones": {
+      "a": "Fal·làcia de la petició de principi",
+      "b": "Fal·làcia ad hominem",
+      "c": "No és una fal·làcia"
+    },
+    "respuesta": "a",
+    "explicacion": "La justícia del reglament es justifica per les seves normes i la de les normes pel mateix reglament."
+  }
+];
+
+    function barajar(elementos) {
+      for (let i = elementos.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [elementos[i], elementos[j]] = [elementos[j], elementos[i]];
+      }
+      return elementos;
+    }
+
+    const inicio = document.getElementById('inicio');
+    const ejercicio = document.getElementById('ejercicio');
+    const fin = document.getElementById('fin');
+    const formulario = document.getElementById('formulario-inicio');
+    const cantidad = document.getElementById('cantidad');
+    const errorCantidad = document.getElementById('error-cantidad');
+    const contador = document.getElementById('contador');
+    const puntuacion = document.getElementById('puntuacion');
+    const enunciado = document.getElementById('enunciado');
+    const opciones = document.getElementById('opciones');
+    const retroalimentacion = document.getElementById('retroalimentacion');
+    const estadoRespuesta = document.getElementById('estado-respuesta');
+    const solucion = document.getElementById('solucion');
+    const explicacion = document.getElementById('explicacion');
+    const siguiente = document.getElementById('siguiente');
+    const indicadorProgreso = document.getElementById('indicador-progreso');
+    const barraProgreso = document.getElementById('barra-progreso');
+    const resultado = document.getElementById('resultado');
+    const reiniciar = document.getElementById('reiniciar');
+
+    let seleccionadas = [];
+    let indiceActual = 0;
+    let aciertos = 0;
+    let respondida = false;
+
+    formulario.addEventListener('submit', function (evento) {
+      evento.preventDefault();
+      const numero = Number(cantidad.value);
+      if (!cantidad.value.trim() || !Number.isInteger(numero) || numero < 1 || numero > bancoPreguntas.length) {
+        errorCantidad.textContent = `Introdueix un nombre enter entre 1 i ${bancoPreguntas.length}.`;
+        errorCantidad.hidden = false;
+        cantidad.focus();
+        return;
+      }
+      errorCantidad.hidden = true;
+      seleccionadas = barajar([...bancoPreguntas]).slice(0, numero);
+      indiceActual = 0;
+      aciertos = 0;
+      inicio.hidden = true;
+      fin.hidden = true;
+      ejercicio.hidden = false;
+      mostrarPregunta();
+    });
+
+    function actualizarProgreso() {
+      const respondidas = indiceActual + (respondida ? 1 : 0);
+      const porcentaje = Math.round(100 * respondidas / seleccionadas.length);
+      indicadorProgreso.setAttribute('aria-valuenow', String(porcentaje));
+      barraProgreso.style.width = porcentaje + '%';
+      puntuacion.textContent = `Encerts: ${aciertos}`;
+    }
+
+    function mostrarPregunta() {
+      respondida = false;
+      const pregunta = seleccionadas[indiceActual];
+      contador.textContent = `Pregunta ${indiceActual + 1} de ${seleccionadas.length}`;
+      enunciado.textContent = pregunta.texto;
+      opciones.replaceChildren();
+      retroalimentacion.hidden = true;
+      retroalimentacion.className = 'retroalimentacion';
+      siguiente.hidden = true;
+      actualizarProgreso();
+
+      const alternativas = barajar(Object.entries(pregunta.opciones));
+      for (const [clave, texto] of alternativas) {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'opcion';
+        boton.textContent = texto;
+        boton.dataset.clave = clave;
+        boton.addEventListener('click', () => corregir(boton, pregunta));
+        opciones.appendChild(boton);
+      }
+      opciones.firstElementChild.focus();
+    }
+
+    function corregir(elegida, pregunta) {
+      if (respondida) return;
+      respondida = true;
+      const esCorrecta = elegida.dataset.clave === pregunta.respuesta;
+      if (esCorrecta) aciertos++;
+
+      for (const boton of opciones.querySelectorAll('button')) {
+        boton.disabled = true;
+        if (boton.dataset.clave === pregunta.respuesta) boton.classList.add('correcta');
+        if (boton === elegida && !esCorrecta) boton.classList.add('incorrecta');
+      }
+      estadoRespuesta.textContent = esCorrecta ? 'Resposta correcta' : 'Resposta incorrecta';
+      solucion.textContent = 'Solució: ' + pregunta.opciones[pregunta.respuesta] + '.';
+      explicacion.textContent = pregunta.explicacion;
+      retroalimentacion.classList.add(esCorrecta ? 'acierto' : 'fallo');
+      retroalimentacion.hidden = false;
+      siguiente.textContent = indiceActual === seleccionadas.length - 1 ? 'Mostra els resultats' : 'Pregunta següent';
+      siguiente.hidden = false;
+      actualizarProgreso();
+      retroalimentacion.focus();
+    }
+
+    siguiente.addEventListener('click', function () {
+      if (!respondida) return;
+      indiceActual++;
+      if (indiceActual < seleccionadas.length) {
+        mostrarPregunta();
+      } else {
+        ejercicio.hidden = true;
+        fin.hidden = false;
+        const porcentaje = Math.round(100 * aciertos / seleccionadas.length);
+        resultado.textContent = `Has encertat ${aciertos} de ${seleccionadas.length} preguntes (${porcentaje} %).`;
+        document.getElementById('titulo-fin').focus();
+        reiniciar.focus();
+      }
+    });
+
+    reiniciar.addEventListener('click', function () {
+      seleccionadas = [];
+      indiceActual = 0;
+      aciertos = 0;
+      respondida = false;
+      ejercicio.hidden = true;
+      fin.hidden = true;
+      inicio.hidden = false;
+      errorCantidad.hidden = true;
+      cantidad.focus();
+    });
+  </script>
+</body>
+</html>
