@@ -1,1 +1,444 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Calculadora de taules de veritat</title>
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      color: #1c2a37;
+      background: #f3f7fa;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px 16px 56px; }
+    main { max-width: 1100px; margin: 0 auto; }
+    h1, h2, p { margin-top: 0; }
+    h1 { color: #164e73; font-size: clamp(1.65rem, 3vw, 2.2rem); margin-bottom: 6px; }
+    h2 { color: #164e73; font-size: 1.18rem; margin-bottom: 14px; }
+    .authorship { color: #536779; font-size: .92rem; margin-bottom: 22px; }
+    .intro { max-width: 780px; color: #35485b; line-height: 1.5; }
+    .panel { background: #fff; border: 1px solid #d6e2ea; border-radius: 12px; padding: 24px; box-shadow: 0 3px 18px rgb(21 57 82 / 5%); }
+    .panel + .panel { margin-top: 20px; }
+    label { display: block; font-weight: 650; margin-bottom: 9px; }
+    .formula-form { display: flex; align-items: stretch; gap: 10px; }
+    .formula-input {
+      width: 100%; min-width: 0; flex: 1; padding: 12px 14px;
+      border: 1.5px solid #8aaabd; border-radius: 8px;
+      color: #1b3243; font-family: inherit; font-size: 1.14rem; line-height: 1.35;
+    }
+    .formula-input:focus-visible, button:focus-visible, summary:focus-visible {
+      outline: 3px solid #f0a83c; outline-offset: 2px;
+    }
+    button {
+      border: 1px solid #9bb9ca; background: #e9f2f8;
+      color: #194c70; border-radius: 8px; padding: 10px 14px;
+      font: inherit; font-weight: 650; cursor: pointer;
+      transition: background-color .12s ease;
+    }
+    button:hover { background: #d8eaf4; }
+    button:active { background: #c6dfed; }
+    .primary { color: #fff; background: #175d86; border-color: #175d86; white-space: nowrap; }
+    .primary:hover { background: #104b6f; }
+    .primary:active { background: #0b3d5c; }
+    .keyboard { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .keyboard button { min-width: 43px; min-height: 43px; padding: 8px 12px; font-size: 1.12rem; }
+    .keyboard .clear { font-size: .92rem; background: #fff; margin-left: 4px; }
+    .keyboard .clear:hover { background: #eef3f7; }
+    .keyboard .divider { width: 1px; height: 27px; background: #d1e0ea; margin: 0 3px; }
+    .example { margin: 13px 0 0; color: #5b6e7e; font-size: .9rem; }
+    .error { margin: 13px 0 0; padding: 11px 13px; background: #fff3f1; color: #932f29; border-left: 4px solid #c94b43; border-radius: 5px; line-height: 1.45; }
+    [hidden] { display: none !important; }
+    details { margin-top: 18px; border-top: 1px solid #e3ebf0; padding-top: 14px; }
+    summary { cursor: pointer; width: fit-content; color: #165579; font-weight: 650; }
+    .help { max-width: 800px; color: #405568; line-height: 1.6; font-size: .94rem; padding-top: 12px; }
+    .help p { margin-bottom: 10px; }
+    .help p:last-child { margin-bottom: 0; }
+    code { background: #eef4f7; border-radius: 3px; padding: 1px 5px; font-family: ui-monospace, Consolas, monospace; }
+    .placeholder { color: #607180; margin: 0; padding: 20px 0; }
+    .summary-text { margin: 0 0 13px; color: #415669; line-height: 1.5; }
+    .table-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; border: 1px solid #cbdde7; border-radius: 9px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+    caption { text-align: left; padding: 11px 13px; color: #445869; font-weight: 600; background: #f4f8fb; }
+    th, td { padding: 11px 13px; min-width: 60px; border-bottom: 1px solid #dce6ec; border-right: 1px solid #dce6ec; text-align: center; white-space: nowrap; }
+    thead th { color: #fff; background: #26648b; font-weight: 700; }
+    tbody tr:nth-child(even) { background: #f7fafc; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    tr > :last-child { border-right: 0; }
+    th.index, td.index { min-width: 39px; width: 39px; padding-left: 9px; padding-right: 9px; color: #607383; }
+    th.index { background: #e5eef4; }
+    td.index { font-size: .82rem; font-weight: 400; }
+    thead th.result-column { background-color: #185a81; color: #fff; }
+    tbody .result-column { background-color: #edf6fb; font-weight: 750; }
+    .truth-value { font-weight: 650; }
+    .truth-value.true { color: #176239; }
+    .truth-value.false { color: #9d3531; }
+    .result-column.true { color: #11592e; }
+    .result-column.false { color: #923029; }
+    .notes { color: #697c89; font-size: .85rem; margin: 12px 0 0; }
+    .mobile-hint { display: none; color: #415d70; font-size: .87rem; margin: 10px 0 0; }
+    @media (max-width: 610px) {
+      body { padding: 16px 10px 32px; }
+      .panel { padding: 17px 14px; }
+      .formula-form { flex-direction: column; }
+      .primary { width: 100%; min-height: 45px; }
+      .keyboard { gap: 7px; }
+      .keyboard button { flex: 0 0 auto; }
+      .keyboard .divider { display: none; }
+      th, td { padding: 10px 11px; }
+      .mobile-hint { display: block; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: none; }
+    }
+    .ecosystem-nav { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 24px; }
+    .ecosystem-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; border: 1px solid #175d86; border-radius: 8px; color: #fff; background: #175d86; font-weight: 650; text-decoration: none; }
+    .ecosystem-nav a[aria-disabled="true"] { cursor: default; opacity: .55; }
+    .ecosystem-nav a:hover { background: #104b6f; }
+    .ecosystem-nav a:focus-visible { outline: 3px solid #f0a83c; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Calculadora de taules de veritat</h1>
+    <p class="authorship">Tomás Cuesta · IES Juan de la Cierva</p>
+    <p class="intro">Escriu una fórmula de lògica proposicional fent servir P, Q i R. El programa calcula totes les combinacions de valors de veritat i mostra, per ordre, els resultats de les subfórmules i de la fórmula completa.</p>
+    <nav class="ecosystem-nav" aria-label="Recursos de Lògica per a Batxillerat">
+      <a href="https://vertice1971.github.io/thomasbooks/logicat/menu-logica.html" target="_blank" rel="noopener noreferrer">Menú general</a>
+      <a aria-disabled="true" title="Pendent de publicació en català">Accés al manual</a>
+    </nav>
+  </header>
 
+  <section class="panel" aria-labelledby="entry-title">
+    <h2 id="entry-title">Introdueix la fórmula</h2>
+    <label for="expression">Expressió lògica</label>
+    <form id="formula-form" class="formula-form" novalidate>
+      <input id="expression" class="formula-input" type="text"
+        autocomplete="off" autocapitalize="characters"
+        spellcheck="false" aria-describedby="formula-example formula-error">
+      <button class="primary" type="submit">Genera la taula</button>
+    </form>
+    <p id="formula-example" class="example">Exemple: (¬P ∧ Q) → ¬R. També pots prémer la tecla Retorn per fer el càlcul.</p>
+    <p id="formula-error" class="error" role="alert" hidden></p>
+
+    <div class="keyboard" role="group" aria-label="Teclat de símbols lògics">
+      <button type="button" data-insert="P" aria-label="Insereix P">P</button>
+      <button type="button" data-insert="Q" aria-label="Insereix Q">Q</button>
+      <button type="button" data-insert="R" aria-label="Insereix R">R</button>
+      <span class="divider" aria-hidden="true"></span>
+      <button type="button" data-insert="¬" title="Negació" aria-label="Insereix una negació">¬</button>
+      <button type="button" data-insert=" ∧ " title="Conjunció" aria-label="Insereix una conjunció">∧</button>
+      <button type="button" data-insert=" ∨ " title="Disjunció" aria-label="Insereix una disjunció">∨</button>
+      <button type="button" data-insert=" → " title="Implicació" aria-label="Insereix una implicació">→</button>
+      <button type="button" data-insert=" ↔ " title="Bicondicional" aria-label="Insereix un bicondicional">↔</button>
+      <span class="divider" aria-hidden="true"></span>
+      <button type="button" data-insert="(" aria-label="Insereix un parèntesi d’obertura">(</button>
+      <button type="button" data-insert=")" aria-label="Insereix un parèntesi de tancament">)</button>
+      <button class="clear" id="clear" type="button">Esborra</button>
+    </div>
+
+    <details>
+      <summary>Instruccions i regles d’interpretació</summary>
+      <div class="help">
+        <p>Fes servir les proposicions <strong>P, Q i R</strong> i els connectors lògics <strong>¬</strong> (negació), <strong>∧</strong> (conjunció), <strong>∨</strong> (disjunció inclusiva), <strong>→</strong> (implicació) i <strong>↔</strong> (bicondicional). La taula fa servir <strong>V</strong> per a vertader i <strong>F</strong> per a fals.</p>
+        <p>Quan no hi ha parèntesis, l’ordre de prioritat és <strong>¬, ∧, ∨, →, ↔</strong>, de més a menys prioritat. Les implicacions consecutives s’agrupen per la dreta: <code>P → Q → R</code> s’interpreta com <code>P → (Q → R)</code>. Les conjuncions, les disjuncions i els bicondicionals consecutius s’agrupen per l’esquerra. Pots fer servir parèntesis per indicar una altra agrupació.</p>
+        <p>Les fórmules es poden escriure amb el teclat o amb els botons. Els símbols s’insereixen allà on hi ha el cursor; pots seleccionar un text per substituir-lo. Només s’admeten les tres variables indicades. La taula mostra 2, 4 o 8 files segons si es fan servir una, dues o tres variables.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel" aria-labelledby="table-title">
+    <h2 id="table-title">Taula de veritat</h2>
+    <p id="empty-result" class="placeholder">La taula apareixerà aquí quan hagis introduït una fórmula vàlida.</p>
+    <div id="result-content" hidden>
+      <p id="table-summary" class="summary-text" aria-live="polite"></p>
+      <div class="table-scroll" role="region" aria-label="Taula de veritat amb desplaçament horitzontal" tabindex="0">
+        <table id="truth-table">
+          <caption id="table-caption"></caption>
+          <thead><tr id="table-header"></tr></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+      <p class="mobile-hint">Desplaça la taula horitzontalment per veure totes les columnes.</p>
+      <p class="notes">Les columnes intermèdies corresponen a les subfórmules, calculades abans del resultat final.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+'use strict';
+
+// Analitzador de fórmules: no fa servir eval ni executa codi introduït per l’usuari.
+const input = document.getElementById('expression');
+const errorBox = document.getElementById('formula-error');
+const emptyResult = document.getElementById('empty-result');
+const resultContent = document.getElementById('result-content');
+const headerRow = document.getElementById('table-header');
+const tableBody = document.getElementById('table-body');
+const tableSummary = document.getElementById('table-summary');
+const tableCaption = document.getElementById('table-caption');
+
+function resetResult() {
+  errorBox.textContent = '';
+  errorBox.hidden = true;
+  resultContent.hidden = true;
+  emptyResult.hidden = false;
+  headerRow.replaceChildren();
+  tableBody.replaceChildren();
+  tableSummary.textContent = '';
+}
+
+function showError(message) {
+  resetResult();
+  errorBox.textContent = message;
+  errorBox.hidden = false;
+}
+
+function tokenize(source) {
+  const tokens = [];
+  for (let i = 0; i < source.length;) {
+    const remaining = source.slice(i);
+    const space = /^\s+/.exec(remaining);
+    if (space) { i += space[0].length; continue; }
+
+    // Dreceres opcionals que es poden escriure amb un teclat convencional.
+    let symbol;
+    let length = 1;
+    if (remaining.startsWith('<->')) { symbol = '↔'; length = 3; }
+    else if (remaining.startsWith('->')) { symbol = '→'; length = 2; }
+    else {
+      const char = source[i];
+      const shortcuts = { '!': '¬', '~': '¬', '&': '∧', '|': '∨' };
+      symbol = shortcuts[char] || char.toUpperCase();
+    }
+
+    if (!['P', 'Q', 'R', '¬', '∧', '∨', '→', '↔', '(', ')'].includes(symbol)) {
+      throw new Error(`Símbol no admès «${source[i]}» a la posició ${i + 1}. Fes servir P, Q, R i els connectors lògics del teclat.`);
+    }
+    tokens.push({ value: symbol, pos: i + 1 });
+    i += length;
+  }
+  if (tokens.length === 0) throw new Error('Introdueix una fórmula lògica abans de generar la taula.');
+  return tokens;
+}
+
+function parseFormula(tokens) {
+  let cursor = 0;
+  const peek = () => tokens[cursor];
+  const accept = symbol => {
+    if (peek()?.value === symbol) { cursor++; return true; }
+    return false;
+  };
+  const binary = (operator, left, right) => ({ type: 'binary', operator, left, right });
+
+  // Prioritat creixent: ↔ (esquerra), → (dreta), ∨, ∧, ¬, àtom.
+  function equivalence() {
+    let node = implication();
+    while (accept('↔')) node = binary('↔', node, implication());
+    return node;
+  }
+  function implication() {
+    const node = disjunction();
+    return accept('→') ? binary('→', node, implication()) : node;
+  }
+  function disjunction() {
+    let node = conjunction();
+    while (accept('∨')) node = binary('∨', node, conjunction());
+    return node;
+  }
+  function conjunction() {
+    let node = negation();
+    while (accept('∧')) node = binary('∧', node, negation());
+    return node;
+  }
+  function negation() {
+    if (accept('¬')) return { type: 'not', child: negation() };
+    return atom();
+  }
+  function atom() {
+    const token = peek();
+    if (!token) throw new Error('La fórmula és incompleta: hi falta una proposició.');
+    if (['P', 'Q', 'R'].includes(token.value)) {
+      cursor++;
+      return { type: 'var', name: token.value };
+    }
+    if (accept('(')) {
+      if (accept(')')) throw new Error(`Els parèntesis de la posició ${token.pos} són buits.`);
+      const inside = equivalence();
+      if (!accept(')')) throw new Error(`Falta tancar el parèntesi obert a la posició ${token.pos}.`);
+      return inside;
+    }
+    throw new Error(`S’esperava una variable, una negació o «(» a la posició ${token.pos}, però s’hi ha trobat «${token.value}».`);
+  }
+
+  const tree = equivalence();
+  if (peek()) {
+    const token = peek();
+    if (token.value === ')') throw new Error(`Hi ha un parèntesi de tancament sobrer a la posició ${token.pos}.`);
+    throw new Error(`Hi falta un connector lògic o hi ha un símbol sobrer abans de «${token.value}» (posició ${token.pos}).`);
+  }
+  return tree;
+}
+
+function formatNode(node, wrap = false) {
+  if (node.type === 'var') return node.name;
+  if (node.type === 'not') return '¬' + formatNode(node.child, node.child.type === 'binary');
+  const result = `${formatNode(node.left, node.left.type === 'binary')} ${node.operator} ${formatNode(node.right, node.right.type === 'binary')}`;
+  return wrap ? `(${result})` : result;
+}
+
+function evaluate(node, values) {
+  switch (node.type) {
+    case 'var': return values[node.name];
+    case 'not': return !evaluate(node.child, values);
+    case 'binary': {
+      const left = evaluate(node.left, values);
+      const right = evaluate(node.right, values);
+      switch (node.operator) {
+        case '∧': return left && right;
+        case '∨': return left || right;
+        case '→': return !left || right;
+        case '↔': return left === right;
+      }
+    }
+  }
+  throw new Error('La fórmula conté una operació desconeguda.');
+}
+
+function variablesIn(node) {
+  const found = new Set();
+  (function visit(part) {
+    if (part.type === 'var') found.add(part.name);
+    else if (part.type === 'not') visit(part.child);
+    else { visit(part.left); visit(part.right); }
+  })(node);
+  return ['P', 'Q', 'R'].filter(name => found.has(name));
+}
+
+function intermediateNodes(tree) {
+  const nodes = [];
+  const seen = new Set();
+  function visit(node) {
+    if (node.type === 'var') return;
+    if (node.type === 'not') visit(node.child);
+    else { visit(node.left); visit(node.right); }
+    if (node !== tree) {
+      const label = formatNode(node);
+      if (!seen.has(label)) { seen.add(label); nodes.push(node); }
+    }
+  }
+  visit(tree);
+  return nodes;
+}
+
+function buildTableData(tree) {
+  const vars = variablesIn(tree);
+  const intermediates = intermediateNodes(tree);
+  const finalLabel = formatNode(tree);
+  const columns = [
+    ...vars.map(name => ({ label: name, node: { type: 'var', name }, result: tree.type === 'var' && tree.name === name })),
+    ...intermediates.map(node => ({ label: formatNode(node), node, result: false }))
+  ];
+  if (tree.type !== 'var') columns.push({ label: finalLabel, node: tree, result: true });
+
+  const rows = [];
+  let trueCount = 0;
+  for (let mask = (2 ** vars.length) - 1; mask >= 0; mask--) {
+    const assignment = {};
+    vars.forEach((name, index) => {
+      assignment[name] = Boolean(mask & (1 << (vars.length - index - 1)));
+    });
+    const cellValues = columns.map(column => evaluate(column.node, assignment));
+    if (evaluate(tree, assignment)) trueCount++;
+    rows.push(cellValues);
+  }
+  return { columns, rows, vars, trueCount, finalLabel };
+}
+
+function renderTable(data) {
+  // Les dades es calculen completament abans de modificar el DOM.
+  const heading = document.createDocumentFragment();
+  const numberHeading = document.createElement('th');
+  numberHeading.className = 'index';
+  numberHeading.scope = 'col';
+  numberHeading.textContent = 'Núm.';
+  heading.appendChild(numberHeading);
+
+  data.columns.forEach(column => {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = column.label;
+    if (column.result) {
+      th.classList.add('result-column');
+      th.title = 'Resultat de la fórmula';
+    }
+    heading.appendChild(th);
+  });
+
+  const body = document.createDocumentFragment();
+  data.rows.forEach((values, rowIndex) => {
+    const tr = document.createElement('tr');
+    const number = document.createElement('th');
+    number.scope = 'row';
+    number.className = 'index';
+    number.textContent = String(rowIndex + 1);
+    tr.appendChild(number);
+    values.forEach((value, index) => {
+      const td = document.createElement('td');
+      td.textContent = value ? 'V' : 'F';
+      td.className = `truth-value ${value ? 'true' : 'false'}`;
+      if (data.columns[index].result) td.classList.add('result-column');
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+
+  headerRow.replaceChildren(heading);
+  tableBody.replaceChildren(body);
+  const count = data.rows.length;
+  const falseCount = count - data.trueCount;
+  const kind = data.trueCount === count ? 'Tautologia' :
+    data.trueCount === 0 ? 'Contradicció' : 'Indeterminació (contingència)';
+  tableSummary.textContent = `${data.vars.length} ${data.vars.length === 1 ? 'variable' : 'variables'} · ${count} ${count === 1 ? 'combinació' : 'combinacions'} · ${kind} (${data.trueCount} V, ${falseCount} F).`;
+  tableCaption.textContent = `Fórmula: ${data.finalLabel}`;
+  emptyResult.hidden = true;
+  resultContent.hidden = false;
+}
+
+function generateTruthTable(event) {
+  event.preventDefault();
+  resetResult();
+  try {
+    const tree = parseFormula(tokenize(input.value));
+    const data = buildTableData(tree);
+    renderTable(data);
+  } catch (error) {
+    showError(error instanceof Error ? error.message : 'No s’ha pogut interpretar la fórmula.');
+  }
+}
+
+document.getElementById('formula-form').addEventListener('submit', generateTruthTable);
+input.addEventListener('input', resetResult);
+
+document.querySelectorAll('[data-insert]').forEach(button => {
+  button.addEventListener('click', () => {
+    const symbol = button.dataset.insert;
+    input.focus();
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    input.setRangeText(symbol, start, end, 'end');
+    resetResult();
+  });
+});
+
+document.getElementById('clear').addEventListener('click', () => {
+  input.value = '';
+  resetResult();
+  input.focus();
+});
+</script>
+</body>
+</html>
